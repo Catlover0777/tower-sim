@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>タワーシミュレーション 〜過学習する私たち</title>
+<meta name="description" content="勉強・仕事・趣味・恋愛・交友の塔を建てて、予期せぬ衝撃に耐えながら40歳まで生きのびるシミュレーション。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Yomogi&family=Dela+Gothic+One&display=swap">
+<style>
+:root{
+  --ink:#262626; --sub:#5a5a5a; --paper:#fffdf6; --line:#262626;
+  --blue:#2f5fb0; --blue2:#9cc3f0; --yellow:#fff176; --gold:#ffcf3f;
+  --green:#2e7d4a; --green2:#c8ecd2; --red:#d93a3a; --pink:#ff9fc0;
+}
+*{box-sizing:border-box}
+html{font-synthesis:none}
+html,body{margin:0;background:#f3efe4;color:var(--ink);font-family:'Klee One',serif;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;min-height:100dvh}
+button{font-family:inherit;color:inherit}
+.wrap{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--paper);padding:12px 14px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;position:relative}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{font-family:'Yomogi',cursive;font-size:14px;color:var(--blue);margin:0;white-space:nowrap}
+.hbs{display:flex;gap:6px}
+.hb{border:2px solid var(--line);background:#fff;border-radius:999px;padding:5px 9px;font-size:12px;font-weight:600;cursor:pointer;min-height:36px;white-space:nowrap}
+.hb:active{transform:translateY(1px)}
+.btn{border:2.5px solid var(--line);background:#fff;border-radius:14px;padding:12px 16px;font-size:17px;font-weight:600;cursor:pointer;min-height:50px;box-shadow:3px 3px 0 var(--line)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
+.btn.primary{background:var(--yellow)}
+.btn.green{background:var(--green2)}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;transform:none}
+.row{display:flex;gap:10px}
+.row .btn{flex:1}
+#app{display:flex;flex-direction:column;gap:10px}
+/* cover */
+.cover{display:flex;flex-direction:column;gap:12px;min-height:calc(100dvh - 90px)}
+.assign{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0 12px;border-bottom:2px dashed var(--line)}
+.pill{background:var(--ink);color:#fff;font-size:13px;font-weight:600;letter-spacing:.12em;padding:4px 14px;border-radius:999px}
+.theme{margin:0;font-size:15px;font-weight:600;text-align:center;line-height:1.6}
+.theme span{background:linear-gradient(transparent 60%,var(--blue2) 60%)}
+.cover .field svg{max-height:200px}
+.cover .btns{display:flex;flex-direction:column;gap:10px;margin-top:auto}
+/* hero */
+.hero{display:flex;flex-direction:column;gap:14px;align-items:stretch;padding-top:8px}
+.kicker{font-family:'Yomogi',cursive;font-size:18px;margin:0;text-align:center}
+.title{font-family:'Dela Gothic One','Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif;font-weight:700;font-size:44px;line-height:1.25;margin:0;text-align:center;color:#1d3f80;letter-spacing:.04em;text-shadow:4px 4px 0 var(--yellow)}
+.title .k{display:inline-block;background:var(--ink);color:#fff;padding:0 .12em;margin:0 .03em;border-radius:6px;text-shadow:none;transform:rotate(-2deg)}
+.title .k:nth-child(2){background:var(--blue);transform:rotate(1.5deg)}
+.title .k:nth-child(3){transform:rotate(-1deg)}
+.lead{font-size:15px;line-height:1.8;margin:0}
+.lead b{background:linear-gradient(transparent 60%,var(--yellow) 60%)}
+.note{font-size:12px;color:var(--sub);text-align:center;margin:0}
+/* status */
+.stage{display:flex;align-items:baseline;justify-content:space-between;border-bottom:2px dashed var(--line);padding-bottom:6px}
+.stage .age{font-family:'Dela Gothic One',sans-serif;font-size:30px;margin:0}
+.stage .name{font-family:'Yomogi',cursive;font-size:20px;margin:0}
+.score{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.score .big{margin:0;font-family:'Dela Gothic One',sans-serif;font-size:34px;line-height:1}
+.score .lab{margin:0;font-size:12px;color:var(--sub)}
+.mini{display:flex;flex-direction:column;gap:4px;align-items:flex-end;font-size:12px;color:var(--sub)}
+.gauge{width:110px;height:8px;border:1.5px solid var(--line);border-radius:6px;overflow:hidden;background:#fff}
+.gauge i{display:block;height:100%;background:var(--green)}
+.gauge.hp i{background:#e07a5f}
+/* towers */
+.field{background:#fff;border:2px solid var(--line);border-radius:16px;position:relative;overflow:hidden}
+.field svg{display:block;width:100%;height:auto}
+.sway{animation:sway 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes sway{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg)}}
+.shake{animation:shake .5s linear 2;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px) rotate(-3deg)}75%{transform:translateX(5px) rotate(3deg)}}
+.flash{position:absolute;inset:0;background:#fff8b0;opacity:0;pointer-events:none}
+.flash.on{animation:flash .6s ease-out}
+@keyframes flash{0%{opacity:.9}100%{opacity:0}}
+/* allocation */
+.points{display:flex;align-items:center;justify-content:space-between;font-size:14px}
+.dots{display:flex;gap:6px}
+.dot{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);background:var(--yellow)}
+.dot.used{background:#fff}
+.alloc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.tw{border:2px solid var(--line);border-radius:12px;background:#fff;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.tw .n{font-size:13px;font-weight:600;margin:0;white-space:nowrap}
+.tw .h{font-size:11px;color:var(--sub);margin:0}
+.tw .ctl{display:flex;flex-direction:column;gap:4px;width:100%;padding:0 4px}
+.pm{border:2px solid var(--line);background:#fff;border-radius:10px;font-size:18px;font-weight:600;min-height:40px;cursor:pointer;line-height:1}
+.pm.plus{background:var(--green2)}
+.pm:disabled{opacity:.35;cursor:not-allowed}
+.tw .add{font-family:'Dela Gothic One',sans-serif;font-size:16px;margin:0;min-height:20px}
+.tw.locked{border-style:dashed;opacity:.6}
+.hint{font-size:12px;color:var(--sub);margin:0;line-height:1.6}
+/* overlay card */
+.ov{position:fixed;inset:0;background:rgba(30,30,30,.45);display:flex;align-items:center;justify-content:center;padding:18px;z-index:20}
+.card{max-width:420px;width:100%;background:var(--paper);border:3px solid var(--line);border-radius:18px;box-shadow:6px 6px 0 var(--line);padding:18px;display:flex;flex-direction:column;gap:10px;max-height:88vh;overflow:auto}
+.card h2{margin:0;font-family:'Dela Gothic One',sans-serif;font-size:26px;line-height:1.25}
+.card .tag{align-self:flex-start;font-size:12px;font-weight:600;border:2px solid var(--line);border-radius:999px;padding:2px 10px;background:#fff}
+.card p{margin:0;font-size:15px;line-height:1.75}
+.card .res{font-family:'Yomogi',cursive;font-size:18px}
+.card.hit h2{color:var(--red)}
+.card.good h2{color:var(--green)}
+.card ul{margin:0;padding-left:1.2em;font-size:14px;line-height:1.8}
+/* ending */
+.end{display:flex;flex-direction:column;gap:12px}
+.meter{position:relative;height:22px;border:2.5px solid var(--line);border-radius:12px;background:linear-gradient(90deg,#9cc3f0 0%,#c8ecd2 100%);overflow:visible}
+.meter .pin{position:absolute;top:-9px;width:6px;height:36px;margin-left:-3px;background:var(--red);border:2px solid var(--line);border-radius:3px}
+.mlab{display:flex;justify-content:space-between;font-size:13px;font-weight:600}
+.verdict{font-family:'Dela Gothic One',sans-serif;font-size:30px;margin:0;text-align:center;line-height:1.25}
+.verdict small{display:block;font-family:'Klee One',serif;font-size:14px;font-weight:600;color:var(--sub)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.stat{border:2px solid var(--line);border-radius:12px;background:#fff;padding:8px;text-align:center}
+.stat b{display:block;font-family:'Dela Gothic One',sans-serif;font-size:20px;font-weight:400}
+.stat span{font-size:11px;color:var(--sub)}
+.quote{font-family:'Yomogi',cursive;font-size:20px;text-align:center;margin:0;line-height:1.5}
+.close{border:2.5px dashed var(--green);border-radius:14px;padding:10px 12px;text-align:center;font-weight:600;font-size:15px;margin:0;background:#f4fbf6}
+.log{font-size:13px;line-height:1.7;margin:0;padding-left:1.2em}
+.ach{display:flex;flex-direction:column;gap:6px}
+.ach div{border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;font-size:14px}
+.ach div.off{opacity:.45;border-style:dashed}
+.ach small{display:block;color:var(--sub);font-size:12px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:30;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+canvas#conf{position:fixed;inset:0;pointer-events:none;z-index:25}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <p class="brand">TOWER SIM</p>
+    <div class="hbs">
+      <button class="hb" id="b-help" type="button">遊び方</button>
+      <button class="hb" id="b-rec" type="button">記録</button>
+      <button class="hb" id="b-ach" type="button">実績</button>
+      <button class="hb" id="b-snd" type="button" aria-label="音のオンとオフ">音ON</button>
+    </div>
+  </div>
+  <main id="app"></main>
+</div>
+<div id="ovroot"></div>
+<div class="toast" id="toast" role="status"></div>
+<canvas id="conf"></canvas>
+
+<script>
+/* ===== CORE (DOMを使わないゲームの計算) ===== */
+const Core = (() => {
+  const TOWERS = [
+    { id:'study', name:'勉強' },
+    { id:'work',  name:'仕事' },
+    { id:'hobby', name:'趣味' },
+    { id:'love',  name:'恋愛' },
+    { id:'friend',name:'交友' },
+  ];
+  // 1ターン＝人生の1区間。gate=関門（勉強の塔の高さだけで判定）
+  const STAGES = [
+    { age:10, name:'小学生', text:'放課後、何に時間を使う？' },
+    { age:12, name:'中学受験', gate:{ need:4, label:'中学受験' } },
+    { age:14, name:'中学生', text:'部活、友だち、はじめての恋…？' },
+    { age:16, name:'高校生', text:'まわりはみんな「受験モード」。' },
+    { age:18, name:'大学受験', gate:{ need:9, label:'大学受験' } },
+    { age:22, name:'就活', gate:{ need:12, label:'就職活動' }, text:'「仕事」の塔が建てられるようになった。' },
+    { age:30, name:'社会人', forcedAI:true, text:'働きざかり。でも、世の中は変わりつづける。' },
+    { age:40, name:'人生の折り返し', text:'最後の配分。どの塔に時間を使う？' },
+  ];
+  const PER_TURN = 3;
+  const EVENTS = {
+    study:['スランプ。何をやっても点が伸びない。','評価のルールが変わった。いままでの点の取り方が通用しない。','勉強のやりすぎで、勉強そのものが嫌いになった。'],
+    work:['会社の方針が急に変わった。','部署ごとなくなった。','上司が替わって、評価の物差しも変わった。'],
+    hobby:['カメラを落として壊した。','趣味の時間がまったく取れない時期が続いた。'],
+    love:['失恋した。','すれちがいが続いて、気持ちが離れた。'],
+    friend:['友だちと大げんかした。','引っ越しで、仲のいい友だちと離れた。'],
+  };
+  const AI_TEXT = 'AIが仕事のやり方を変えた。あなたの得意だった作業は、明日から機械がやる。';
+  const SICK_TEXT = '体調をくずして入院した。しばらく何もできない。';
+
+  function newState(){
+    return {
+      turn:0, h:{study:0,work:0,hobby:0,love:0,friend:0},
+      life:{study:0,work:0,hobby:0,love:0,friend:0},
+      hp:100, nextPoints:PER_TURN, passes:0, gates:0, dead:false, deathAge:null,
+      log:[], flags:{ai:false, aiSurvived:false, sick:false},
+    };
+  }
+  const total = h => Object.values(h).reduce((a,b)=>a+b,0);
+  const unlocked = (s,id,turn=s.turn) => id==='work' ? turn>=5 : id==='love' ? turn>=2 : true;
+  // しなやかさ＝いちばん高い塔「以外」の高さの合計
+  function resilience(h){ const v=Object.values(h); return total(h)-Math.max(...v); }
+  function score(s){
+    if(s.turn<5){ return { label:'偏差値', value:Math.min(79, 40 + Math.round(s.h.study*2.6)), unit:'' }; }
+    return { label:'年収', value: 250 + s.h.work*60 + s.h.study*15 + s.passes*40, unit:'万円' };
+  }
+  // 塔が折れる：全体に占める割合が大きい（細く高い一本塔）ほど大きく折れる
+  function breakTower(s,id){
+    const hh=s.h[id], tot=total(s.h); if(hh<=0) return 0;
+    const share = hh/Math.max(1,tot);
+    const lose = Math.max(1, Math.ceil(hh*(share>0.5?0.6:0.3)));
+    s.h[id]=Math.max(0,hh-lose); return lose;
+  }
+  function pickTarget(s,rng){
+    const ids = TOWERS.map(t=>t.id).filter(id=>s.h[id]>0);
+    if(!ids.length) return null;
+    const w = ids.map(id=>Math.pow(s.h[id],1.5)); // 高い塔ほど雷が落ちやすい
+    let r = rng()*w.reduce((a,b)=>a+b,0);
+    for(let i=0;i<ids.length;i++){ r-=w[i]; if(r<=0) return ids[i]; }
+    return ids[ids.length-1];
+  }
+  // 衝撃→倒れるかどうか。支え（ほかの塔）が全体の一定割合に届けば立ち直る、届かなければ運しだい
+  // 割合で判定するので、高さではなく「一本に偏っているか」で決まる
+  const NEED_RATIO={2:0.4,3:0.5,4:0.55};
+  function impact(s,id,strength,text,rng,kind){
+    const tot = total(s.h);
+    const support = tot-s.h[id];
+    const need = Math.max(1, Math.ceil(tot*NEED_RATIO[strength]));
+    const lose = breakTower(s,id);
+    let outcome;
+    if(support>=need) outcome='held';
+    else if(rng()<0.65) outcome='lucky';
+    else outcome='fell';
+    if(outcome==='fell'){ s.dead=true; s.deathAge=STAGES[s.turn].age; }
+    return { type:'hit', kind, tower:id, text, lose, support, need, outcome };
+  }
+  // 配分を確定して1ターン進める。表示用のカード（結果）の列を返す
+  function advance(s,alloc,rng){
+    const cards=[];
+    const st=STAGES[s.turn];
+    for(const t of TOWERS){ const a=alloc[t.id]||0; s.h[t.id]+=a; s.life[t.id]+=a; }
+    const grind=(alloc.study||0)+(alloc.work||0);
+    s.hp = Math.max(0, Math.min(100, s.hp + (grind>=3?-12:grind===2?-3:10)));
+    s.nextPoints = PER_TURN;
+    // 関門
+    if(st.gate){
+      s.gates++;
+      if(s.h.study>=st.gate.need){ s.passes++; cards.push({type:'pass', label:st.gate.label}); }
+      else { const lose=breakTower(s,'study'); cards.push({type:'fail', label:st.gate.label, lose, need:st.gate.need}); }
+    }
+    // 予期せぬ衝撃
+    if(!s.dead && st.forcedAI){
+      const id = s.h.work>0?'work':(s.h.study>0?'study':pickTarget(s,rng));
+      if(id){ s.flags.ai=true; const c=impact(s,id,4,AI_TEXT,rng,'ai'); if(c.outcome!=='fell') s.flags.aiSurvived=true; cards.push(c); }
+    } else if(!s.dead && s.turn>=2 && rng()<0.3){
+      const id=pickTarget(s,rng);
+      if(id){ const list=EVENTS[id]; const strength=(id==='study'||id==='work')?3:2;
+        cards.push(impact(s,id,strength,list[Math.floor(rng()*list.length)],rng,'random')); }
+    }
+    // 病気（体力が減るほどかかりやすい）
+    if(!s.dead && s.turn>=1 && rng() < 0.04 + (100-s.hp)/320){
+      s.flags.sick=true;
+      for(const t of TOWERS) if(s.h[t.id]>0) s.h[t.id]--;
+      s.hp=Math.max(0,s.hp-30);
+      const support=resilience(s.h);
+      let outcome='held';
+      if(s.hp<=0){ outcome = support>=6 ? 'held' : (rng()<0.5?'lucky':'fell'); }
+      if(outcome==='fell'){ s.dead=true; s.deathAge=st.age; }
+      else { s.nextPoints = support>=6 ? 2 : 1; s.hp=Math.max(s.hp,15); }
+      cards.push({type:'sick', text:SICK_TEXT, support, outcome, next:s.nextPoints});
+    }
+    s.log.push({age:st.age, name:st.name, alloc:{...alloc}, cards:cards.map(c=>c.type+':'+(c.outcome||c.label||''))});
+    if(!s.dead) s.turn++;
+    return cards;
+  }
+  const finished = s => s.dead || s.turn>=STAGES.length;
+  // 過学習度：生涯で配った時間の偏り（勉強と仕事は同じ「物差し」として1つに数える）
+  function overfit(s){
+    const L=s.life, cats=[L.study+L.work, L.hobby, L.love, L.friend];
+    const sum=cats.reduce((a,b)=>a+b,0); if(!sum) return 100;
+    const H=cats.reduce((a,c)=>a+(c/sum)**2,0);
+    return Math.round(Math.pow(Math.max(0,Math.min(1,(H-0.25)/0.75)),0.6)*100);
+  }
+  function mainCat(s){
+    const L=s.life; const c={study:L.study+L.work, hobby:L.hobby, love:L.love, friend:L.friend};
+    return Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0];
+  }
+  return { TOWERS, STAGES, PER_TURN, newState, total, unlocked, resilience, score, advance, finished, overfit, mainCat };
+})();
+/* ===== /CORE ===== */
+
+/* ===== 保存（使えない環境では開いている間だけ） ===== */
+const KEY='tower-sim-v1';
+let mem=null;
+function load(){ try{ const d=JSON.parse(localStorage.getItem(KEY)); if(d) return d; }catch(e){} return mem||{plays:0,survived:0,hist:[],ach:{},snd:true}; }
+function save(d){ mem=d; try{ localStorage.setItem(KEY,JSON.stringify(d)); }catch(e){} }
+let DB=load();
+
+const ACH=[
+  {id:'first',  name:'はじめての人生', desc:'1回遊んだ'},
+  {id:'survive',name:'40歳の景色', desc:'40歳まで倒れずに生きのびた'},
+  {id:'multi',  name:'塔の街', desc:'5本の塔がすべて4段以上で40歳'},
+  {id:'luck',   name:'ただの幸運', desc:'過学習型90%以上で生きのびた'},
+  {id:'pure',   name:'純度100%', desc:'過学習型100%で人生を終えた'},
+  {id:'ai',     name:'AIの波を越えて', desc:'AIの衝撃で倒れなかった'},
+  {id:'sick',   name:'病み上がり', desc:'入院から立ち直って40歳'},
+  {id:'allpass',name:'全関門突破', desc:'中学受験・大学受験・就活すべて合格'},
+  {id:'nopass', name:'合格ゼロの40歳', desc:'関門に一度も合格せずに40歳'},
+];
+
+/* ===== 音 ===== */
+let actx=null;
+function beep(seq){
+  if(!DB.snd) return;
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    let t=actx.currentTime;
+    for(const [f,d,type] of seq){
+      const o=actx.createOscillator(), g=actx.createGain();
+      o.type=type||'triangle'; o.frequency.value=f;
+      g.gain.setValueAtTime(0.12,t); g.gain.exponentialRampToValueAtTime(0.001,t+d);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+d); t+=d*0.9;
+    }
+  }catch(e){}
+}
+const SND={
+  tap:()=>beep([[660,.06]]),
+  pass:()=>beep([[523,.12],[659,.12],[784,.12],[1047,.3]]),
+  hit:()=>beep([[180,.25,'sawtooth'],[90,.35,'sawtooth']]),
+  sick:()=>beep([[392,.2],[330,.2],[262,.35]]),
+  end:()=>beep([[523,.15],[784,.15],[659,.15],[1047,.4]]),
+};
+
+/* ===== 描画 ===== */
+const $=s=>document.querySelector(s);
+const app=$('#app');
+let S=null, alloc=null, queue=[], hitTower=null, cardTurn=0;
+
+const COLORS={
+  study:['#f28b82','#fbbc5d','#81c995','#7fb3f5','#b39ddb','#ff9fc0'],
+  work:'#9db4d6', hobby:'#c8ecd2', love:'#ffc4d6', friend:'#ffd27a'
+};
+const SIDE={work:'#7d97bf',hobby:'#9fd4ae',love:'#eb9bb5',friend:'#e9b452'};
+
+function towerSVG(state, opts={}){
+  const W=360, H=290, G=262, slots=[38,108,180,252,322], tw=46;
+  const maxH=Math.max(8,...Object.values(state.h));
+  const fh=Math.min(18, (G-60)/maxH);
+  const tot=Core.total(state.h);
+  let out=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="5本の塔の高さ：${Core.TOWERS.map(t=>t.name+state.h[t.id]+'段').join('、')}">`;
+  out+=`<path d="M4 ${G+2} Q90 ${G-1} 180 ${G+3} T356 ${G+1}" fill="none" stroke="#262626" stroke-width="3" stroke-linecap="round"/>`;
+  Core.TOWERS.forEach((t,i)=>{
+    const cx=slots[i], x=cx-tw/2, hh=state.h[t.id];
+    const locked=!Core.unlocked(state,t.id,opts.turn??state.turn);
+    const add=(opts.alloc&&opts.alloc[t.id])||0;
+    const top=G-hh*fh;
+    const tall = hh>=6 && hh/Math.max(1,tot)>0.6;
+    const cls = (hitTower===t.id?'shake':(tall?'sway':''));
+    out+=`<g class="${cls}">`;
+    if(locked){
+      out+=`<rect x="${x}" y="${G-40}" width="${tw}" height="40" fill="none" stroke="#999" stroke-width="2" stroke-dasharray="5 4" rx="4"/>`;
+      out+=`<text x="${cx}" y="${G-15}" font-size="11" text-anchor="middle" fill="#888" font-family="Klee One">${t.id==='work'?'22歳〜':'14歳〜'}</text>`;
+    }
+    for(let f=0;f<hh;f++){
+      const y=G-(f+1)*fh;
+      if(t.id==='study'){
+        const off=((f*7)%5)-2, w=tw-((f*5)%7);
+        out+=`<rect x="${x+off+(tw-w)/2}" y="${y}" width="${w}" height="${fh}" rx="2" fill="${COLORS.study[f%6]}" stroke="#262626" stroke-width="1.6"/>`;
+        if(fh>=8) out+=`<line x1="${x+off+(tw-w)/2+6}" y1="${y+1}" x2="${x+off+(tw-w)/2+6}" y2="${y+fh-1}" stroke="#262626" stroke-width="1"/>`;
+      } else if(t.id==='hobby'){
+        out+=`<rect x="${x+3}" y="${y}" width="${tw-6}" height="${fh}" fill="${COLORS.hobby}" stroke="#262626" stroke-width="1.6"/>`;
+        out+=`<rect x="${x+tw-12}" y="${y+1}" width="8" height="${fh-2}" fill="${SIDE.hobby}"/>`;
+      } else {
+        out+=`<rect x="${x}" y="${y}" width="${tw-8}" height="${fh}" fill="${COLORS[t.id]}" stroke="#262626" stroke-width="1.6"/>`;
+        out+=`<polygon points="${x+tw-8},${y} ${x+tw},${y-5} ${x+tw},${y+fh-5} ${x+tw-8},${y+fh}" fill="${SIDE[t.id]}" stroke="#262626" stroke-width="1.6"/>`;
+        if(t.id==='work' && fh>=9){ out+=`<rect x="${x+6}" y="${y+3}" width="7" height="${fh-6}" fill="#fff" stroke="#262626" stroke-width="1"/><rect x="${x+22}" y="${y+3}" width="7" height="${fh-6}" fill="#fff" stroke="#262626" stroke-width="1"/>`; }
+      }
+    }
+    // 予定（今回配る分）
+    for(let f=0;f<add;f++){
+      const y=G-(hh+f+1)*fh;
+      out+=`<rect x="${x+2}" y="${y}" width="${tw-4}" height="${fh}" rx="2" fill="none" stroke="#2e7d4a" stroke-width="2" stroke-dasharray="4 3"/>`;
+    }
+    // てっぺんの飾り
+    const ty=G-(hh+add)*fh;
+    if(hh>0){
+      if(t.id==='study') out+=`<polygon points="${cx+10},${top} ${cx+16},${top} ${cx+16},${top+14} ${cx+13},${top+10} ${cx+10},${top+14}" fill="#d93a3a" stroke="#262626" stroke-width="1"/>`;
+      if(t.id==='work') out+=`<line x1="${cx-4}" y1="${top}" x2="${cx-4}" y2="${top-14}" stroke="#262626" stroke-width="2"/><circle cx="${cx-4}" cy="${top-16}" r="3" fill="#d93a3a" stroke="#262626" stroke-width="1"/>`;
+      if(t.id==='hobby') out+=`<rect x="${cx-12}" y="${top-14}" width="24" height="14" rx="3" fill="#3a3a3a" stroke="#262626" stroke-width="1.5"/><circle cx="${cx}" cy="${top-7}" r="5" fill="#9fd4ae" stroke="#262626" stroke-width="1.2"/><rect x="${cx-7}" y="${top-18}" width="8" height="4" fill="#3a3a3a"/>`;
+      if(t.id==='love') out+=`<path d="M${cx-4} ${top-3} C${cx-16} ${top-12} ${cx-12} ${top-24} ${cx-4} ${top-17} C${cx+4} ${top-24} ${cx+8} ${top-12} ${cx-4} ${top-3} Z" fill="#ff6b8b" stroke="#262626" stroke-width="1.5"/>`;
+      if(t.id==='friend') out+=`<circle cx="${cx-11}" cy="${top-14}" r="4" fill="#fff" stroke="#262626" stroke-width="1.5"/><circle cx="${cx+3}" cy="${top-14}" r="4" fill="#fff" stroke="#262626" stroke-width="1.5"/><path d="M${cx-11} ${top-10} V${top} M${cx+3} ${top-10} V${top} M${cx-11} ${top-6} L${cx+3} ${top-6}" stroke="#262626" stroke-width="1.6" fill="none"/>`;
+    }
+    out+=`</g>`;
+    out+=`<text x="${cx}" y="${G+20}" font-size="13" font-weight="600" text-anchor="middle" font-family="Klee One" fill="#262626">${t.name}</text>`;
+    if(hh+add>0) out+=`<text x="${cx}" y="${Math.max(14,ty-(hh>0?22:6))}" font-size="12" text-anchor="middle" font-family="Klee One" fill="#5a5a5a">${hh}${add?'+'+add:''}</text>`;
+  });
+  if(opts.bolt){
+    const i=Core.TOWERS.findIndex(t=>t.id===opts.bolt), cx=slots[i];
+    const ty=G-state.h[opts.bolt]*fh-10;
+    out+=`<path d="M${cx+60} ${ty-70} L${cx+18} ${ty-20} L${cx+36} ${ty-22} L${cx+4} ${ty+8} L${cx+52} ${ty-34} L${cx+34} ${ty-32} L${cx+70} ${ty-70} Z" fill="#fff176" stroke="#d93a3a" stroke-width="2.5" stroke-linejoin="round"/>`;
+  }
+  return out+`</svg>`;
+}
+
+function hero(){
+  app.innerHTML=`
+  <section class="cover">
+    <div class="assign">
+      <span class="pill">論理国語 課題</span>
+      <p class="theme">「<span>精神の麻痺</span>」という問題は、現代にも通じるか？</p>
+    </div>
+    <p class="kicker">タワーシミュレーション</p>
+    <h1 class="title"><span class="k">過</span><span class="k">学</span><span class="k">習</span>する<br>私たち</h1>
+    <div class="field">${towerSVG({h:{study:9,work:0,hobby:2,love:1,friend:3}}, {turn:7})}</div>
+    <p class="lead">勉強・仕事・趣味・恋愛・交友。5本の塔に<b>人生の時間</b>を配って、塔を建てていこう。ときどき<b>予期せぬ衝撃</b>がやってくる。<br>一本だけ高く積むか、何本も建てるか。<b>40歳まで倒れずに</b>生きのびられる？</p>
+    <div class="btns">
+      <button class="btn primary" id="go" type="button">人生をはじめる</button>
+      <button class="btn" id="howto" type="button">遊び方を見る</button>
+    </div>
+    <p class="note">1回 2〜3分。記録はこの端末にだけ保存されます。</p>
+  </section>`;
+  $('#go').onclick=start;
+  $('#howto').onclick=()=>$('#b-help').click();
+}
+
+function start(){ S=Core.newState(); alloc={}; DB.plays++; save(DB); SND.tap(); play(); }
+
+function play(){
+  const st=Core.STAGES[S.turn], sc=Core.score(S), pts=S.nextPoints;
+  const used=Object.values(alloc).reduce((a,b)=>a+b,0);
+  const res=Core.resilience(S.h);
+  app.innerHTML=`
+  <div class="stage"><p class="age">${st.age}歳</p><p class="name">${st.name}${st.gate?'　<span style="color:#d93a3a">関門</span>':''}</p></div>
+  <div class="score">
+    <div><p class="lab">世間のスコア（${sc.label}）</p><p class="big">${sc.value}<span style="font-size:16px">${sc.unit}</span></p></div>
+    <div class="mini">
+      <span>しなやかさ ${res}</span><div class="gauge"><i style="width:${Math.min(100,res*5)}%"></i></div>
+      <span>体力 ${S.hp}</span><div class="gauge hp"><i style="width:${S.hp}%"></i></div>
+    </div>
+  </div>
+  <div class="field" id="field">${towerSVG(S,{alloc})}<div class="flash" id="flash"></div></div>
+  <p class="hint">${st.gate?`<b>${st.gate.label}</b>：勉強の塔が <b>${st.gate.need}段</b> 以上で合格。`:''}${st.text||''}</p>
+  <div class="points"><span>この時期に使える時間</span><div class="dots">${Array.from({length:pts},(_,i)=>`<span class="dot ${i<used?'used':''}"></span>`).join('')}</div></div>
+  <div class="alloc">${Core.TOWERS.map(t=>{
+      const lk=!Core.unlocked(S,t.id); const a=alloc[t.id]||0;
+      return `<div class="tw ${lk?'locked':''}"><p class="n">${t.name}</p><p class="add">${a?'+'+a:''}</p>
+      <div class="ctl"><button class="pm plus" type="button" data-p="${t.id}" aria-label="${t.name}に時間を1つ使う" ${lk||used>=pts?'disabled':''}>＋</button>
+      <button class="pm" type="button" data-m="${t.id}" aria-label="${t.name}から時間を1つ戻す" ${a?'':'disabled'}>−</button></div></div>`;}).join('')}
+  </div>
+  <button class="btn primary" id="next" type="button" ${used<pts?'disabled':''}>${used<pts?`あと ${pts-used} 配ってね`:(S.turn===Core.STAGES.length-1?'この配分で人生をしめくくる':`この配分で ${Core.STAGES[S.turn+1].age}歳へ`)}</button>`;
+  app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{alloc[b.dataset.p]=(alloc[b.dataset.p]||0)+1;SND.tap();play();});
+  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{alloc[b.dataset.m]--; if(!alloc[b.dataset.m]) delete alloc[b.dataset.m]; play();});
+  $('#next').onclick=()=>{ cardTurn=S.turn; const cards=Core.advance(S,alloc,Math.random); alloc={}; queue=cards; const fd=app.querySelector('#field'); if(fd) fd.innerHTML=towerSVG(S,{turn:cardTurn})+'<div class="flash"></div>'; app.querySelectorAll('.pm,#next').forEach(b=>b.disabled=true); nextCard(); };
+}
+
+const TNAME=id=>(Core.TOWERS.find(t=>t.id===id)||{}).name;
+function nextCard(){
+  if(!queue.length){ hitTower=null; if(Core.finished(S)) return ending(); return play(); }
+  const c=queue.shift(); let html='';
+  if(c.type==='pass'){ SND.pass(); confetti();
+    html=`<div class="card good"><span class="tag">関門</span><h2>${c.label} 合格！</h2><p>世間のスコアにボーナス。まわりからの「すごいね」が気持ちいい。</p>`;
+  } else if(c.type==='fail'){ SND.hit();
+    html=`<div class="card hit"><span class="tag">関門</span><h2>${c.label} 不合格…</h2><p>勉強の塔が${c.need}段に届かなかった。挫折で、勉強の塔が <b>${c.lose}段</b> 崩れた。</p>`;
+  } else if(c.type==='hit'){ SND.hit(); hitTower=c.tower; const fd=app.querySelector('#field'); if(fd) fd.innerHTML=towerSVG(S,{bolt:c.tower,turn:cardTurn})+'<div class="flash on"></div>';
+    const res={held:`ほかの塔の支え（${c.support} / 必要 ${c.need}）が足りた。<b>立ち直った。</b>`,
+               lucky:`支えが足りなかった（${c.support} / 必要 ${c.need}）。……でも、<b>運よく持ちこたえた。</b>`,
+               fell:`支えが足りなかった（${c.support} / 必要 ${c.need}）。<b>あなたは倒れてしまった。</b>`}[c.outcome];
+    html=`<div class="card hit"><span class="tag">${c.kind==='ai'?'社会の変化':'予期せぬ衝撃'}</span><h2>ポキッ！</h2><p>${c.text}</p><p>${TNAME(c.tower)}の塔が <b>${c.lose}段</b> 折れた。</p><p class="res">${res}</p>`;
+  } else if(c.type==='sick'){ SND.sick();
+    const res={held:`ほかの塔の支え ${c.support}。${c.support>=6?'まわりに支えられて、早めに戻れた。':'回復に時間がかかりそうだ。'}次の時期に使える時間は <b>${c.next}</b>。`,
+               lucky:'体力が尽きかけた。……でも、<b>なんとか回復した。</b>次の時期に使える時間は <b>1</b>。',
+               fell:'体力が尽きてしまった。<b>あなたは倒れてしまった。</b>'}[c.outcome];
+    html=`<div class="card hit"><span class="tag">体</span><h2>入院</h2><p>${c.text}</p><p>全部の塔が1段ずつ崩れた。</p><p class="res">${res}</p>`;
+  }
+  html+=`<button class="btn primary" type="button" id="cnext">${queue.length?'次へ':(Core.finished(S)?'結果を見る':'次の時期へ')}</button></div>`;
+  showOv(html, ()=>{ $('#cnext').onclick=()=>{ closeOv(); nextCard(); }; });
+}
+
+function ending(){
+  SND.end();
+  const of=Core.overfit(S), survived=!S.dead, sc=Core.score(S), main=Core.mainCat(S);
+  const isOver=of>=50;
+  let quote;
+  if(!survived && of>=60) quote='満点の人生、のはずだった。';
+  else if(!survived) quote='塔が何本あっても、倒れる日はある。でも、また建てればいい。';
+  else if(of>=80) quote='運がよかっただけかもしれない。';
+  else if(of>=50) quote='ぎりぎりで立っている。もう一本、建ててみよう。';
+  else quote='一本折れても、ほかの塔で立っていた。';
+  const sub=(isOver?{study:'勉強・仕事の塔に過学習',hobby:'趣味の塔に全振り（陰キャの塔）',love:'恋愛の塔に全振り',friend:'交友の塔に全振り（陽キャの塔）'}:{study:'いちばん高いのは勉強・仕事の塔',hobby:'趣味の塔が支えになった（陰キャの塔）',love:'恋愛の塔が支えになった',friend:'交友の塔が支えになった（陽キャの塔）'})[main];
+  // 実績
+  const got=[]; const give=id=>{ if(!DB.ach[id]){ DB.ach[id]=Date.now(); got.push(id);} };
+  give('first');
+  if(survived){ give('survive');
+    if(Core.TOWERS.every(t=>S.h[t.id]>=4)) give('multi');
+    if(of>=90) give('luck');
+    if(S.flags.sick) give('sick');
+    if(S.passes===0) give('nopass');
+  }
+  if(of>=100) give('pure');
+  if(S.flags.aiSurvived) give('ai');
+  if(S.passes===3) give('allpass');
+  if(survived) DB.survived++;
+  DB.hist.unshift({d:new Date().toISOString().slice(0,10), age:survived?40:S.deathAge, survived, of, sc:sc.value, unit:sc.unit, label:sc.label});
+  DB.hist=DB.hist.slice(0,20); save(DB);
+  const shareText=`タワーシミュレーション「過学習する私たち」\n${survived?'40歳まで生きのびた':S.deathAge+'歳で倒れた'}／過学習型 ${of}%・多塔型 ${100-of}%\n「${quote}」`;
+  app.innerHTML=`
+  <section class="end">
+    <div class="stage"><p class="age">${survived?'40歳':S.deathAge+'歳'}</p><p class="name">${survived?'生きのびた！':'ここで倒れた'}</p></div>
+    <div class="field">${towerSVG(S,{})}</div>
+    <p class="verdict">${isOver?'過学習型':'多塔型'} ${isOver?of:100-of}%<small>${sub}</small></p>
+    <div class="mlab"><span>過学習型 ${of}%</span><span>多塔型 ${100-of}%</span></div>
+    <div class="meter" role="img" aria-label="過学習型${of}パーセント、多塔型${100-of}パーセント"><span class="pin" style="left:${100-of}%"></span></div>
+    <div class="stats">
+      <div class="stat"><b>${sc.value}${sc.unit}</b><span>世間のスコア（${sc.label}）</span></div>
+      <div class="stat"><b>${Core.resilience(S.h)}</b><span>しなやかさ</span></div>
+      <div class="stat"><b>${S.passes}/${S.gates}</b><span>関門の合格</span></div>
+    </div>
+    <p class="quote">「${quote}」</p>
+    <p class="close">陽キャでも陰キャでもいい。無キャにはなるな。<br><span style="font-weight:400;font-size:13px">一本折れても、ほかの塔で立っていられるように。</span></p>
+    <div class="row"><button class="btn primary" id="again" type="button">もう一度生きる</button><button class="btn" id="share" type="button">結果を共有</button></div>
+    <details><summary style="cursor:pointer;font-size:14px">人生のふりかえり</summary><ul class="log">${S.log.map(l=>`<li>${l.age}歳 ${l.name}：${Object.entries(l.alloc).map(([k,v])=>TNAME(k)+v).join('・')||'（何もできなかった）'}</li>`).join('')}</ul></details>
+  </section>`;
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(survived) confetti();
+  $('#again').onclick=start;
+  $('#share').onclick=async()=>{
+    const url=location.href.split('#')[0];
+    try{ if(navigator.share){ await navigator.share({title:'タワーシミュレーション 〜過学習する私たち', text:shareText, url}); return; } }catch(e){ return; }
+    try{ await navigator.clipboard.writeText(shareText+'\n'+url); toast('結果をコピーしました'); }catch(e){ toast('コピーできませんでした'); }
+  };
+  if(got.length) setTimeout(()=>toast('実績：'+got.map(id=>ACH.find(a=>a.id===id).name).join('、')),900);
+}
+
+/* ===== オーバーレイ・トースト・紙吹雪 ===== */
+function showOv(inner,after){ const r=$('#ovroot'); r.innerHTML=`<div class="ov" role="dialog" aria-modal="true">${inner}</div>`; after&&after(); const b=r.querySelector('button'); b&&b.focus(); }
+function closeOv(){ $('#ovroot').innerHTML=''; }
+let tt=null; function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'),2600); }
+let confs=[], confOn=false;
+function confetti(){
+  const cv=$('#conf'), ctx=cv.getContext('2d'); cv.width=innerWidth; cv.height=innerHeight;
+  const cols=['#fff176','#9cc3f0','#c8ecd2','#ff9fc0','#ffcf3f'];
+  for(let i=0;i<90;i++) confs.push({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.3,vx:(Math.random()-.5)*3,vy:2+Math.random()*3,r:Math.random()*6.28,c:cols[i%5],s:6+Math.random()*6});
+  if(confOn) return; confOn=true;
+  (function loop(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    confs.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=.1;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);ctx.restore();});
+    confs=confs.filter(p=>p.y<cv.height+20);
+    if(confs.length) requestAnimationFrame(loop); else { confOn=false; ctx.clearRect(0,0,cv.width,cv.height); }
+  })();
+}
+
+/* ===== ヘッダーのボタン ===== */
+$('#b-help').onclick=()=>showOv(`<div class="card"><h2>遊び方</h2>
+  <ul>
+    <li>10歳から40歳まで、人生を8つの時期に分けて進みます。</li>
+    <li>各時期に使える<b>時間（ふつうは3つ）</b>を、5本の塔に配ります。配った分だけ塔が伸びます。</li>
+    <li>中学受験・大学受験・就活の<b>関門</b>では、<b>勉強の塔の高さだけ</b>で合否が決まります。</li>
+    <li>ときどき<b>予期せぬ衝撃</b>が来て、塔が折れます。高い塔ほど狙われやすく、一本だけ突出した塔ほど大きく折れます。</li>
+    <li>衝撃を受けた塔<b>以外</b>の塔の合計（支え）が、全体の半分くらいに届かないと、倒れるかもしれません。一本に偏るほど危険です。</li><li>画面の「しなやかさ」は、いちばん高い塔以外の合計です。</li>
+    <li>勉強や仕事ばかりだと<b>体力</b>が減り、病気になりやすくなります。</li>
+    <li>最後に、あなたの人生が<b>過学習型</b>か<b>多塔型</b>かを割合で判定します。</li>
+  </ul><button class="btn primary" type="button" id="cx">わかった</button></div>`,()=>{$('#cx').onclick=closeOv;});
+$('#b-rec').onclick=()=>showOv(`<div class="card"><h2>記録</h2>
+  <p>遊んだ回数 <b>${DB.plays}</b>／生きのびた回数 <b>${DB.survived}</b></p>
+  ${DB.hist.length?`<ul class="log">${DB.hist.map(h=>`<li>${h.d}　${h.survived?'40歳まで生存':h.age+'歳で倒れた'}　過学習型${h.of}%　${h.label}${h.sc}${h.unit}</li>`).join('')}</ul>`:'<p>まだ記録がありません。</p>'}
+  <button class="btn primary" type="button" id="cx">閉じる</button></div>`,()=>{$('#cx').onclick=closeOv;});
+$('#b-ach').onclick=()=>showOv(`<div class="card"><h2>実績</h2><div class="ach">${ACH.map(a=>`<div class="${DB.ach[a.id]?'':'off'}">${DB.ach[a.id]?'★':'☆'} ${a.name}<small>${a.desc}</small></div>`).join('')}</div>
+  <button class="btn primary" type="button" id="cx">閉じる</button></div>`,()=>{$('#cx').onclick=closeOv;});
+const sndBtn=$('#b-snd');
+const sndLabel=()=>{ sndBtn.textContent=DB.snd?'音ON':'音OFF'; };
+sndBtn.onclick=()=>{ DB.snd=!DB.snd; save(DB); sndLabel(); SND.tap(); };
+sndLabel();
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && $('#ovroot').innerHTML && $('#cx')) closeOv(); });
+
+hero();
+</script>
+</body>
+</html>
